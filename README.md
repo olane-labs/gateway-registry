@@ -1,4 +1,4 @@
-# `gateway-registry`
+# Olane Gateway Registry
 
 Public-good registry of olane gateway operators.
 
