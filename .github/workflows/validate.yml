@@ -1,0 +1,86 @@
+name: validate-entries
+
+on:
+  pull_request:
+    paths:
+      - 'gateways/**.json'
+      - 'schema/gateway.json'
+      - '.github/workflows/validate.yml'
+  push:
+    branches: [main]
+
+jobs:
+  schema:
+    name: JSON Schema validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install ajv-cli + ajv-formats
+        run: npm install --no-save ajv-cli ajv-formats
+      - name: Validate every entry against schema/gateway.json
+        run: |
+          set -eo pipefail
+          shopt -s nullglob
+          entries=(gateways/*.json)
+          if [ ${#entries[@]} -eq 0 ]; then
+            echo "No entries to validate (this is normal at bootstrap)."
+            exit 0
+          fi
+          npx ajv-cli validate \
+            --spec=draft2020 \
+            -s schema/gateway.json \
+            -c ajv-formats \
+            -d 'gateways/*.json' \
+            --strict=false
+
+  filename-matches-name:
+    name: Filename matches the `name` field
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: |
+          set -eo pipefail
+          shopt -s nullglob
+          fail=0
+          for f in gateways/*.json; do
+            base=$(basename "$f" .json)
+            name=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$f','utf8')).name)")
+            if [ "$base" != "$name" ]; then
+              echo "::error file=$f::filename basename '$base' does not match \"name\": '$name'"
+              fail=1
+            fi
+          done
+          exit $fail
+
+  reserved-names:
+    name: Reserved-name check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: |
+          set -eo pipefail
+          shopt -s nullglob
+          # Mirrors the reservation list from
+          # @olane/o-gateway-registry/src/registry/reserved-names.ts.
+          # Keep these two sources in sync — a follow-up automates that.
+          reserved="olane localhost local leader lane registry internal"
+          fail=0
+          for f in gateways/*.json; do
+            name=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$f','utf8')).name)")
+            for r in $reserved; do
+              if [ "$name" = "$r" ]; then
+                echo "::error file=$f::name '$name' is reserved"
+                fail=1
+              fi
+            done
+            if [ ${#name} -le 1 ]; then
+              echo "::error file=$f::single-character names are reserved"
+              fail=1
+            fi
+          done
+          exit $fail

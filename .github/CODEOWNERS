@@ -1,0 +1,13 @@
+# Default owners for everything in the repo.
+*                          @olane-labs/admins
+
+# Registry data — every entry change requires admin review until the
+# v1 dispute / triage process lands and we can delegate sub-namespaces.
+/gateways/                 @olane-labs/admins
+/snapshots/                @olane-labs/admins
+
+# Schema changes are protocol-level and need extra eyes.
+/schema/                   @olane-labs/admins
+
+# CI / workflows — same.
+/.github/                  @olane-labs/admins
