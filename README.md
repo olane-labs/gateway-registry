@@ -13,7 +13,7 @@ pinned snapshot at `https://registry.olane.network/v0/snapshot.json`
 and at any number of mirrors.
 
 ```
-o://meta/brendon/shell
+o://copass/brendon/shell
    └──┘  ← the registry resolves this segment
 ```
 
